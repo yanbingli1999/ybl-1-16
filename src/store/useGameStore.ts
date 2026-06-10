@@ -7,12 +7,14 @@ import {
   type DiagnosisResult,
   type ActionType,
   type AccidentType,
+  type AftermathState,
   initialEquipment,
   generatePetCase,
   generateInitialCases,
   generateTestCases,
   getDisease,
   getMedicine,
+  getAftermathConfig,
 } from '@/data/gameData'
 
 interface GameState {
@@ -27,6 +29,7 @@ interface GameState {
   selectedMedicineId: string | null
   showMedicineSelector: boolean
   pendingAction: 'medicate' | 'inject' | 'feed' | null
+  aftermath: AftermathState
 
   selectCase: (id: string) => void
   examine: () => void
@@ -40,6 +43,10 @@ interface GameState {
   repairEquipment: (id: string) => void
   dismissResult: () => void
   dismissAccident: () => void
+  startAftermath: () => void
+  completeAftermath: () => void
+  updateAftermathState: (updates: Partial<AftermathState>) => void
+  retryAftermath: () => void
   generateNewCase: () => void
   loadTestCases: () => void
   resetGame: () => void
@@ -82,6 +89,45 @@ function getActionLabel(action: ActionType): string {
   }
 }
 
+const initialAftermath: AftermathState = {
+  active: false,
+  type: null,
+  phase: 'intro',
+  totalLoss: 0,
+  retriesRemaining: 0,
+}
+
+function generateSplitBodies(count: number) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: i,
+    x: 10 + Math.random() * 80,
+    y: 10 + Math.random() * 80,
+    captured: false,
+  }))
+}
+
+function generateFloatState() {
+  return {
+    anchorY: 0,
+    targetY: 45 + Math.random() * 10,
+    petY: 10,
+  }
+}
+
+function generateBiteState() {
+  return {
+    equipmentSlots: Array.from({ length: 4 }, (_, i) => ({
+      id: i,
+      disinfected: false,
+    })),
+    virusPositions: Array.from({ length: 5 }, (_, i) => ({
+      id: i,
+      x: 10 + Math.random() * 80,
+      y: 10 + Math.random() * 80,
+    })),
+  }
+}
+
 export const useGameStore = create<GameState>((set, get) => ({
   cases: generateInitialCases(5),
   activeCaseId: null,
@@ -100,10 +146,11 @@ export const useGameStore = create<GameState>((set, get) => ({
   selectedMedicineId: null,
   showMedicineSelector: false,
   pendingAction: null,
+  aftermath: { ...initialAftermath },
 
   selectCase: (id: string) => {
     const state = get()
-    if (state.gamePhase === 'accident' || state.gamePhase === 'result') return
+    if (state.gamePhase === 'accident' || state.gamePhase === 'result' || state.gamePhase === 'aftermath') return
     set({
       activeCaseId: id,
       gamePhase: 'diagnosing',
@@ -159,7 +206,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       if (!activeCase) return
 
       const disease = getDisease(activeCase.diseaseId)
-      const itemType = action === 'feed' ? '食物' : '药品'
       const result: DiagnosisResult = {
         success: false,
         diseaseName: disease?.name || '',
@@ -373,6 +419,98 @@ export const useGameStore = create<GameState>((set, get) => ({
       accidentType: null,
       diagnosisResult: null,
       cases: remainingCases,
+      aftermath: { ...initialAftermath },
+    })
+  },
+
+  startAftermath: () => {
+    const state = get()
+    if (!state.accidentType) return
+
+    const config = getAftermathConfig(state.accidentType)
+    const baseLoss = config.baseCost
+
+    const gameState: Partial<AftermathState> = {}
+    if (state.accidentType === 'split') {
+      gameState.splitState = { bodies: generateSplitBodies(5) }
+    } else if (state.accidentType === 'float') {
+      gameState.floatState = generateFloatState()
+    } else if (state.accidentType === 'bite') {
+      gameState.biteState = generateBiteState()
+    }
+
+    set({
+      gamePhase: 'aftermath',
+      aftermath: {
+        active: true,
+        type: state.accidentType,
+        phase: 'playing',
+        totalLoss: baseLoss,
+        retriesRemaining: config.maxRetries,
+        ...gameState,
+      },
+      player: {
+        ...state.player,
+        coins: Math.max(0, state.player.coins - baseLoss),
+      },
+    })
+  },
+
+  updateAftermathState: (updates: Partial<AftermathState>) => {
+    const state = get()
+    set({
+      aftermath: {
+        ...state.aftermath,
+        ...updates,
+      },
+    })
+  },
+
+  retryAftermath: () => {
+    const state = get()
+    if (!state.aftermath.type || state.aftermath.retriesRemaining <= 0) return
+
+    const config = getAftermathConfig(state.aftermath.type)
+    const penalty = config.failPenalty
+
+    const gameState: Partial<AftermathState> = {}
+    if (state.aftermath.type === 'split') {
+      gameState.splitState = { bodies: generateSplitBodies(5) }
+    } else if (state.aftermath.type === 'float') {
+      gameState.floatState = generateFloatState()
+    } else if (state.aftermath.type === 'bite') {
+      gameState.biteState = generateBiteState()
+    }
+
+    set({
+      aftermath: {
+        ...state.aftermath,
+        phase: 'playing',
+        totalLoss: state.aftermath.totalLoss + penalty,
+        retriesRemaining: state.aftermath.retriesRemaining - 1,
+        ...gameState,
+      },
+      player: {
+        ...state.player,
+        coins: Math.max(0, state.player.coins - penalty),
+      },
+    })
+  },
+
+  completeAftermath: () => {
+    const state = get()
+    const remainingCases = state.cases.filter(c => c.status !== 'cured' && c.status !== 'accident')
+    while (remainingCases.length < 4) {
+      remainingCases.push(generatePetCase())
+    }
+
+    set({
+      activeCaseId: null,
+      gamePhase: 'idle',
+      accidentType: null,
+      diagnosisResult: null,
+      cases: remainingCases,
+      aftermath: { ...initialAftermath },
     })
   },
 
@@ -392,6 +530,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       showMedicineSelector: false,
       selectedMedicineId: null,
       pendingAction: null,
+      aftermath: { ...initialAftermath },
     })
   },
 
@@ -414,6 +553,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       showMedicineSelector: false,
       selectedMedicineId: null,
       pendingAction: null,
+      aftermath: { ...initialAftermath },
     })
   },
 }))

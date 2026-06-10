@@ -60,7 +60,39 @@ export interface Player {
 
 export type ActionType = 'examine' | 'medicate' | 'inject' | 'feed' | 'isolate'
 export type AccidentType = 'split' | 'float' | 'bite'
-export type GamePhase = 'idle' | 'diagnosing' | 'treating' | 'accident' | 'result'
+export type GamePhase = 'idle' | 'diagnosing' | 'treating' | 'accident' | 'result' | 'aftermath'
+export type AftermathPhase = 'intro' | 'playing' | 'success' | 'failed'
+
+export interface AftermathConfig {
+  type: AccidentType
+  title: string
+  description: string
+  instruction: string
+  baseCost: number
+  failPenalty: number
+  maxRetries: number
+  emoji: string
+}
+
+export interface AftermathState {
+  active: boolean
+  type: AccidentType | null
+  phase: AftermathPhase
+  totalLoss: number
+  retriesRemaining: number
+  splitState?: {
+    bodies: { id: number; x: number; y: number; captured: boolean }[]
+  }
+  floatState?: {
+    anchorY: number
+    targetY: number
+    petY: number
+  }
+  biteState?: {
+    equipmentSlots: { id: number; disinfected: boolean }[]
+    virusPositions: { id: number; x: number; y: number }[]
+  }
+}
 
 export interface DiagnosisResult {
   success: boolean
@@ -119,6 +151,43 @@ export const initialEquipment: Equipment[] = [
   { id: 'feeder', name: '喂食器', status: 'normal', repairCost: 30, requiredAction: 'feed' },
   { id: 'isolation_unit', name: '隔离舱', status: 'normal', repairCost: 80, requiredAction: 'isolate' },
 ]
+
+export const aftermathConfigs: Record<AccidentType, AftermathConfig> = {
+  split: {
+    type: 'split',
+    title: '分裂体收容',
+    description: '宠物分裂出多个危险分身，必须全部收容！',
+    instruction: '点击所有分裂体将其收容',
+    baseCost: 30,
+    failPenalty: 20,
+    maxRetries: 2,
+    emoji: '🫧',
+  },
+  float: {
+    type: 'float',
+    title: '重力锚调节',
+    description: '宠物漂浮失控，需要精准调节重力锚！',
+    instruction: '点击使重力锚停在绿色安全区',
+    baseCost: 25,
+    failPenalty: 15,
+    maxRetries: 2,
+    emoji: '⚓',
+  },
+  bite: {
+    type: 'bite',
+    title: '设备消毒',
+    description: '设备被咬伤感染，需要清除所有病毒！',
+    instruction: '点击病毒进行消毒，不要漏过任何一个',
+    baseCost: 35,
+    failPenalty: 25,
+    maxRetries: 2,
+    emoji: '🦠',
+  },
+}
+
+export function getAftermathConfig(type: AccidentType): AftermathConfig {
+  return aftermathConfigs[type]
+}
 
 const diseaseSymptomMap: Record<string, string[]> = {
   split_pox: ['spotted_skin'],

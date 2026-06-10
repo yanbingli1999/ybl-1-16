@@ -230,3 +230,55 @@ body {
   96% { opacity: 0.5; }
   97% { opacity: 1; }
 }
+
+@keyframes aftermath-split-float {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  25% { transform: translate(-50%, -55%) scale(1.05); }
+  50% { transform: translate(-48%, -50%) scale(1); }
+  75% { transform: translate(-52%, -45%) scale(0.95); }
+}
+
+.aftermath-split-body {
+  animation: aftermath-split-float 3s ease-in-out infinite;
+}
+
+@keyframes aftermath-float-bob {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-10px); }
+}
+
+.aftermath-float-pet {
+  animation: aftermath-float-bob 2s ease-in-out infinite;
+}
+
+@keyframes aftermath-virus-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); filter: hue-rotate(0deg); }
+  50% { transform: translate(-50%, -50%) scale(1.15); filter: hue-rotate(30deg); }
+}
+
+.aftermath-virus {
+  animation: aftermath-virus-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes aftermath-anchor-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+@keyframes slide-up {
+  0% { transform: translateY(20px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.4s ease-out;
+}
+
+@keyframes scale-in {
+  0% { transform: scale(0.8); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.animate-scale-in {
+  animation: scale-in 0.3s ease-out;
+}

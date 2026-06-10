@@ -20,7 +20,6 @@ export default function TreatmentPanel() {
   const gamePhase = useGameStore(s => s.gamePhase)
   const showMedicineSelector = useGameStore(s => s.showMedicineSelector)
   const pendingAction = useGameStore(s => s.pendingAction)
-  const loadTestCases = useGameStore(s => s.loadTestCases)
   const examine = useGameStore(s => s.examine)
   const medicate = useGameStore(s => s.medicate)
   const inject = useGameStore(s => s.inject)

@@ -6,8 +6,10 @@ export default function AccidentOverlay() {
   const diagnosisResult = useGameStore(s => s.diagnosisResult)
   const dismissAccident = useGameStore(s => s.dismissAccident)
   const gamePhase = useGameStore(s => s.gamePhase)
+  const aftermath = useGameStore(s => s.aftermath)
 
   if (gamePhase !== 'accident' || !accidentType) return null
+  if (aftermath.active) return null
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" onClick={() => dismissAccident()}>

@@ -2,6 +2,7 @@ import CaseQueue from '@/components/CaseQueue'
 import SymptomCard from '@/components/SymptomCard'
 import TreatmentPanel from '@/components/TreatmentPanel'
 import AccidentOverlay from '@/components/AccidentOverlay'
+import AftermathMiniGame from '@/components/AftermathMiniGame'
 import EquipmentPanel from '@/components/EquipmentPanel'
 import PlayerProgress from '@/components/PlayerProgress'
 import DiagnosisResult from '@/components/DiagnosisResult'
@@ -117,6 +118,7 @@ export default function Home() {
       </div>
 
       <AccidentOverlay />
+      <AftermathMiniGame />
       <DiagnosisResult />
     </div>
   )
